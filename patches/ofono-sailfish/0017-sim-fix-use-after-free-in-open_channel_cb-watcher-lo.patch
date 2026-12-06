@@ -1,0 +1,36 @@
+From 434612cc6701dee441f3a46e11e3bb6732c47b5c Mon Sep 17 00:00:00 2001
+From: Marius Gripsgard <marius@ubports.com>
+Date: Thu, 7 May 2026 03:30:31 +0200
+Subject: [PATCH] sim: fix use-after-free in open_channel_cb watcher loop
+
+The notify callback (get_session_cb -> sim_fs_end_current) calls
+__ofono_sim_remove_session_watch, which removes and frees the current
+GSList node from session->watches->items. iter = g_slist_next(iter)
+then reads ->next from the freed node, on glibc >=2.40 that field holds
+a random tcache key, so the next iter->data dereference crashes.
+
+Advance iter before calling notify so the next-pointer is captured
+before the current node can be freed.
+---
+ ofono/src/sim.c | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/ofono/src/sim.c b/ofono/src/sim.c
+index f848b802..ef99e799 100644
+--- a/ofono/src/sim.c
++++ b/ofono/src/sim.c
+@@ -3979,9 +3979,9 @@ end:
+ 		struct ofono_watchlist_item *item = iter->data;
+ 		ofono_sim_session_event_cb_t notify = item->notify;
+ 
+-		notify(active, session->session_id, item->notify_data);
+-
+ 		iter = g_slist_next(iter);
++
++		notify(active, session->session_id, item->notify_data);
+ 	}
+ }
+ 
+-- 
+2.43.0
+

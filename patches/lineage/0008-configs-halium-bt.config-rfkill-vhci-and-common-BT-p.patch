@@ -1,0 +1,31 @@
+From 05f9eef2da18fadec9dfc9056f9682fb4e2eff08 Mon Sep 17 00:00:00 2001
+From: aradar46 <hello@aradar.top>
+Date: Sun, 15 Nov 2026 11:16:43 +0100
+Subject: [PATCH] configs: halium-bt.config (rfkill, vhci and common BT
+ profiles for bluebinder)
+
+---
+ arch/arm64/configs/halium-bt.config | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+ create mode 100644 arch/arm64/configs/halium-bt.config
+
+diff --git a/arch/arm64/configs/halium-bt.config b/arch/arm64/configs/halium-bt.config
+new file mode 100644
+index 000000000..685e1452e
+--- /dev/null
++++ b/arch/arm64/configs/halium-bt.config
+@@ -0,0 +1,11 @@
++# Bluetooth for Ubuntu Touch on Halium: bluebinder forwards the Android Bluetooth HAL to BlueZ
++# through a virtual HCI device (/dev/vhci) and needs /dev/rfkill.
++CONFIG_RFKILL=y
++CONFIG_BT_HCIVHCI=y
++# Common profiles: RFCOMM (serial, used by several profiles), BNEP (networking), HIDP (keyboards/mice).
++CONFIG_BT_RFCOMM=y
++CONFIG_BT_RFCOMM_TTY=y
++CONFIG_BT_BNEP=y
++CONFIG_BT_BNEP_MC_FILTER=y
++CONFIG_BT_BNEP_PROTO_FILTER=y
++CONFIG_BT_HIDP=y
+-- 
+2.56.1
+

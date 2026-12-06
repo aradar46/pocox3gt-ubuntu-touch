@@ -1,0 +1,6 @@
+[Unit]
+Description=Show chosen Waydroid apps in the Ubuntu Touch app list
+
+[Service]
+Type=oneshot
+ExecStart=%h/.local/bin/chopin-waydroid-icons

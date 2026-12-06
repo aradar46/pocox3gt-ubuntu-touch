@@ -1,0 +1,8 @@
+# chopin: single instance of the telephony service handler, started on D-Bus activation of either name.
+[Unit]
+Description=Lomiri telephony service handler (single instance)
+
+[Service]
+Type=dbus
+BusName=com.lomiri.TelephonyServiceHandler
+ExecStart=/usr/bin/lomiri-telephony-service-handler

@@ -1,0 +1,22 @@
+#!/bin/sh
+# Show chosen Waydroid (Android) apps among the Ubuntu Touch app icons.
+# UT's Waydroid writes every Android app's .desktop file with NoDisplay=true (hard-coded in
+# /usr/lib/waydroid/tools/services/user_manager.py) and rewrites them when a session starts or an
+# app is installed. This sets NoDisplay=false for the packages listed in
+# ~/.config/chopin-waydroid-icons.list (one Android package name per line, # for comments).
+# Started by chopin-waydroid-icons.path whenever ~/.local/share/applications changes.
+LIST="$HOME/.config/chopin-waydroid-icons.list"
+APPS="$HOME/.local/share/applications"
+[ -f "$LIST" ] || exit 0
+grep -v '^[[:space:]]*#' "$LIST" | while read -r pkg; do
+    [ -n "$pkg" ] || continue
+    f="$APPS/waydroid.$pkg.desktop"
+    if [ -f "$f" ] && grep -q '^NoDisplay=true$' "$f"; then
+        sed -i 's/^NoDisplay=true$/NoDisplay=false/' "$f"
+    fi
+    # Launch through chopin-waydroid-launch (avoids Lomiri attaching the window to the icon's placeholder).
+    if [ -f "$f" ] && grep -q "^Exec=waydroid app launch $pkg\$" "$f"; then
+        sed -i "s|^Exec=waydroid app launch $pkg\$|Exec=$HOME/.local/bin/chopin-waydroid-launch $pkg|" "$f"
+    fi
+done
+exit 0

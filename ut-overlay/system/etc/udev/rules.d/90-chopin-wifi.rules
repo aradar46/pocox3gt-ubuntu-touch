@@ -1,0 +1,2 @@
+# Lomiri's network menu controls MTK Wi-Fi through this character device.
+ACTION=="add|change", KERNEL=="wmtWifi", GROUP="radio", MODE="0660"

@@ -1,0 +1,46 @@
+diff --git a/drivers/input/touchscreen/FT3518/Kconfig b/drivers/input/touchscreen/FT3518/Kconfig
+new file mode 100644
+index 000000000..07e97a66d
+--- /dev/null
++++ b/drivers/input/touchscreen/FT3518/Kconfig
+@@ -0,0 +1,15 @@
++config TOUCHSCREEN_FOCALTECH
++	tristate "FocalTech FT3518 touchscreen"
++	depends on INPUT_TOUCHSCREEN
++	help
++	  Say Y here if you have a FocalTech FT3518 touchscreen,
++	  as used on the Xiaomi chopin (POCO X3 GT / Redmi Note 10 Pro 5G).
++
++	  The driver sources live in drivers/input/touchscreen/FT3518/.
++	  Xiaomi shipped this directory but never added a Kconfig entry,
++	  and the parent Makefile pointed at a non-existent focaltech_spi/,
++	  so the driver was silently never built.
++
++	  If unsure, say N.
++
++	  To compile this driver as a module, choose M here:
+diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
+index 4dbad7f75..6773be5ed 100755
+--- a/drivers/input/touchscreen/Kconfig
++++ b/drivers/input/touchscreen/Kconfig
+@@ -15,6 +15,7 @@ if INPUT_TOUCHSCREEN
+ 
+ source "drivers/input/touchscreen/xiaomi/Kconfig"
+ source "drivers/input/touchscreen/NVT36672c/Kconfig"
++source "drivers/input/touchscreen/FT3518/Kconfig"
+ 
+ config TOUCHSCREEN_PROPERTIES
+ 	def_tristate INPUT
+diff --git a/drivers/input/touchscreen/Makefile b/drivers/input/touchscreen/Makefile
+index f9d9ffc0d..ac2fec0d3 100755
+--- a/drivers/input/touchscreen/Makefile
++++ b/drivers/input/touchscreen/Makefile
+@@ -105,7 +105,7 @@ obj-$(CONFIG_TOUCHSCREEN_ZET6223)	+= zet6223.o
+ obj-$(CONFIG_TOUCHSCREEN_ZFORCE)	+= zforce_ts.o
+ obj-$(CONFIG_TOUCHSCREEN_COLIBRI_VF50)	+= colibri-vf50-ts.o
+ obj-$(CONFIG_TOUCHSCREEN_ROHM_BU21023)	+= rohm_bu21023.o
+-obj-$(CONFIG_TOUCHSCREEN_FOCALTECH) += focaltech_spi/
++obj-$(CONFIG_TOUCHSCREEN_FOCALTECH) += FT3518/
+ obj-$(CONFIG_TOUCHSCREEN_XIAOMI_TOUCHFEATURE) += xiaomi/
+ obj-$(CONFIG_TOUCHSCREEN_NT36xxx_HOSTDL_SPI) += NVT36672c/
+ obj-$(CONFIG_TOUCHSCREEN_ST_FTS_V521_SPI) += fts_spi/

@@ -1,0 +1,108 @@
+From 8c6ac0b3835af576568f865521635a9f2f4a2ec4 Mon Sep 17 00:00:00 2001
+From: aradar46 <hello@aradar.top>
+Date: Sun, 15 Nov 2026 01:54:48 +0100
+Subject: [PATCH] usb: gadget: configfs: don't crash when a second gadget is
+ created
+
+MTK's configfs keeps one fixed "android0" device. Creating a second gadget
+made device_create() fail with -EEXIST, and that ERR_PTR was stored in the
+global android_device. do_usb_state_monitor_work() (every 5 s) then
+dereferenced it: NULL-pointer oops at 0x87 and kernel panic.
+
+Seen on Ubuntu Touch: the early-debug gadget owns android0, then the Android
+container's init creates its own gadget -> panic ~2 min into every boot.
+
+Refuse the second gadget with -EBUSY, clear the pointer on destroy, and
+skip the monitor work when there is no valid device.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ drivers/usb/gadget/configfs.c | 34 +++++++++++++++++++++++++++++-----
+ 1 file changed, 29 insertions(+), 5 deletions(-)
+
+diff --git a/drivers/usb/gadget/configfs.c b/drivers/usb/gadget/configfs.c
+index 879d32cea..7a4388c35 100644
+--- a/drivers/usb/gadget/configfs.c
++++ b/drivers/usb/gadget/configfs.c
+@@ -1768,11 +1768,19 @@ static const struct usb_gadget_driver configfs_driver_template = {
+ static struct delayed_work usb_state_monitor_dw;
+ static void do_usb_state_monitor_work(struct work_struct *work)
+ {
+-	struct gadget_info *gi = dev_get_drvdata(android_device);
+-	struct usb_composite_dev *cdev = &gi->cdev;
++	struct gadget_info *gi;
++	struct usb_composite_dev *cdev;
+ 	char *usb_state = "NO-DEV";
+ 	unsigned long flags;
+ 
++	/* No (valid) android0 device: nothing to report, keep polling. */
++	if (IS_ERR_OR_NULL(android_device))
++		goto out;
++	gi = dev_get_drvdata(android_device);
++	if (!gi)
++		goto out;
++	cdev = &gi->cdev;
++
+ 	spin_lock_irqsave(&cdev->lock, flags);
+ 	if (cdev->config)
+ 		usb_state = "CONFIGURED";
+@@ -1783,6 +1791,7 @@ static void do_usb_state_monitor_work(struct work_struct *work)
+ 	spin_unlock_irqrestore(&cdev->lock, flags);
+ 
+ 	pr_info("usb_state<%s>\n", usb_state);
++out:
+ 	schedule_delayed_work(&usb_state_monitor_dw,
+ 			msecs_to_jiffies(USB_STATE_MONITOR_DELAY));
+ }
+@@ -1860,12 +1869,22 @@ static int android_device_create(struct gadget_info *gi)
+ {
+ 	struct device_attribute **attrs;
+ 	struct device_attribute *attr;
++	struct device *dev;
++
++	/*
++	 * MTK uses one fixed "android0" device, so only one gadget can own it.
++	 * A second gadget used to overwrite android_device with ERR_PTR(-EEXIST)
++	 * and the state monitor work then crashed on it. Refuse it cleanly.
++	 */
++	if (!IS_ERR_OR_NULL(android_device))
++		return -EBUSY;
+ 
+ 	INIT_WORK(&gi->work, android_work);
+-	android_device = device_create(android_class, NULL,
++	dev = device_create(android_class, NULL,
+ 				MKDEV(0, 0), NULL, "android0");
+-	if (IS_ERR(android_device))
+-		return PTR_ERR(android_device);
++	if (IS_ERR(dev))
++		return PTR_ERR(dev);
++	android_device = dev;
+ 
+ 	serial_string = kzalloc(sizeof(char)*USB_MAX_STRING_WITH_NULL_LEN,
+ 			GFP_KERNEL);
+@@ -1881,6 +1900,7 @@ static int android_device_create(struct gadget_info *gi)
+ 		if (err) {
+ 			device_destroy(android_device->class,
+ 				       android_device->devt);
++			android_device = NULL;
+ 			return err;
+ 		}
+ 	}
+@@ -1903,10 +1923,14 @@ static void android_device_destroy(void)
+ 	struct device_attribute **attrs;
+ 	struct device_attribute *attr;
+ 
++	if (IS_ERR_OR_NULL(android_device))
++		return;
++
+ 	attrs = android_usb_attributes;
+ 	while ((attr = *attrs++))
+ 		device_remove_file(android_device, attr);
+ 	device_destroy(android_device->class, android_device->devt);
++	android_device = NULL;
+ 
+ 	kfree(serial_string);
+ }
+-- 
+2.56.1
+

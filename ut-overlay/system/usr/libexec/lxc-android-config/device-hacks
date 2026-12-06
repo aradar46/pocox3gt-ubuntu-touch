@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+
+# Enable the built-in MTK Wi-Fi driver after vendor calibration is ready.
+attempt=0
+until [ -c /dev/wmtWifi ] &&
+      [ "$(getprop vendor.service.nvram_init)" = Ready ] &&
+      [ "$(getprop vendor.mtk.nvram.ready)" = 1 ]; do
+    attempt=$((attempt + 1))
+    if [ "$attempt" -ge 30 ]; then
+        echo "chopin Wi-Fi: vendor calibration or control device not ready" >&2
+        exit 1
+    fi
+    sleep 1
+done
+
+printf P > /dev/wmtWifi
+setprop wifi.interface wlan0

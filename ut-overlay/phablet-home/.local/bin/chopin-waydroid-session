@@ -1,0 +1,7 @@
+#!/bin/sh
+# Keep Android (the Waydroid session) running in the background, so tapping an Android app only opens a window
+# instead of booting Android first (~12 s). Run by the user unit chopin-waydroid-session.service.
+# If a session is already running (started by an app tap), wait for it to end, then start our own.
+while [ ! -S "$XDG_RUNTIME_DIR/${WAYLAND_DISPLAY:-wayland-0}" ]; do sleep 2; done
+while waydroid status 2>/dev/null | grep -q '^Session:.*RUNNING'; do sleep 5; done
+exec waydroid session start

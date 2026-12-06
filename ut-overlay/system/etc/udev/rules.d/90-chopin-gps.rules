@@ -1,0 +1,7 @@
+# GPS (MTK mnld runs as gps/1021): permissions from /vendor/etc/ueventd.rc, which nothing applies on Ubuntu Touch.
+KERNEL=="gpsdl[0-9]", GROUP="1021", MODE="0660"
+KERNEL=="stpgps", GROUP="1021", MODE="0660"
+KERNEL=="gps_emi", GROUP="1021", MODE="0660"
+KERNEL=="gps2scp", GROUP="1021", MODE="0660"
+KERNEL=="gps_pwr", GROUP="1021", MODE="0660"
+KERNEL=="gps", OWNER="1021", GROUP="1000", MODE="0660"

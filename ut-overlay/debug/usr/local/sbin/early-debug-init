@@ -1,0 +1,8 @@
+#!/bin/sh
+# chopin port DEBUG ONLY. Boot with init=/usr/local/sbin/early-debug-init:
+# starts the USB telnet shell (early-debug.sh) BEFORE systemd, then hands PID 1 to systemd.
+# The shell survives if systemd freezes, so `dmesg` shows systemd's own error messages.
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin
+/usr/local/sbin/early-debug.sh </dev/null >/dev/null 2>&1 &
+sleep 3
+exec /sbin/init "$@"

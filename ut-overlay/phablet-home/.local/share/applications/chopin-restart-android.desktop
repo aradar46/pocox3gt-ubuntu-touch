@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Restart Android
+Comment=Use when Android apps stop opening
+Exec=/home/phablet/.local/bin/chopin-restart-android
+Icon=/home/phablet/.local/share/icons/chopin-restart-android.svg
+Terminal=false
+X-Lomiri-Supported-Orientations=portrait;

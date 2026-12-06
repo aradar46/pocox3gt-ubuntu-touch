@@ -1,0 +1,69 @@
+From a8270c33808aa99aa143f9ceb331250dc926420b Mon Sep 17 00:00:00 2001
+From: aradar46 <arash.darzian.rostami@ki.se>
+Date: Wed, 18 Nov 2026 22:31:11 +0100
+Subject: [PATCH] xiaomi_touch: add double_tap sysfs switch for repowerd
+ DoubleTapToWake
+
+---
+ .../input/touchscreen/xiaomi/xiaomi_touch.c   | 38 +++++++++++++++++++
+ 1 file changed, 38 insertions(+)
+
+diff --git a/drivers/input/touchscreen/xiaomi/xiaomi_touch.c b/drivers/input/touchscreen/xiaomi/xiaomi_touch.c
+index f2f7b3ae3..a0d8b1c8a 100644
+--- a/drivers/input/touchscreen/xiaomi/xiaomi_touch.c
++++ b/drivers/input/touchscreen/xiaomi/xiaomi_touch.c
+@@ -871,6 +871,43 @@ static DEVICE_ATTR(suspend_state, 0644, xiaomi_touch_suspend_state, NULL);
+ 
+ static DEVICE_ATTR(update_rawdata, 0644, update_rawdata_show, NULL);
+ 
++/* chopin (Ubuntu Touch): plain sysfs switch for double-tap-to-wake, for repowerd's
++ * DoubleTapToWake deviceinfo key ("path|1|0"). Same effect as the vendor HAL's
++ * ioctl SET_CUR_VALUE(Touch_Doubletap_Mode). The driver clamps the stored mode
++ * value to its (unset) max of 0, so remember the last written value here. */
++static int double_tap_value;
++
++static ssize_t double_tap_show(struct device *dev,
++struct device_attribute *attr, char *buf)
++{
++	return snprintf(buf, PAGE_SIZE, "%d\n", double_tap_value);
++}
++
++static ssize_t double_tap_store(struct device *dev,
++struct device_attribute *attr, const char *buf, size_t count)
++{
++	int input;
++	struct xiaomi_touch_pdata *pdata = dev_get_drvdata(dev);
++
++	if (kstrtoint(buf, 10, &input))
++		return -EINVAL;
++	input = !!input;
++
++	if (!pdata || !pdata->device || !pdata->touch_data[0] ||
++	    !pdata->touch_data[0]->setModeValue)
++		return -ENODEV;
++
++	mutex_lock(&pdata->device->mutex);
++	pdata->touch_data[0]->setModeValue(Touch_Doubletap_Mode, input);
++	double_tap_value = input;
++	mutex_unlock(&pdata->device->mutex);
++	pr_info("%s value:%d\n", __func__, input);
++
++	return count;
++}
++
++static DEVICE_ATTR(double_tap, 0644, double_tap_show, double_tap_store);
++
+ static struct attribute *touch_attr_group[] = {
+ 	&dev_attr_enable_touch_raw.attr,
+ 	&dev_attr_enable_touch_delta.attr,
+@@ -893,6 +930,7 @@ static struct attribute *touch_attr_group[] = {
+ 	&dev_attr_touch_vendor.attr,
+ 	&dev_attr_update_rawdata.attr,
+ 	&dev_attr_suspend_state.attr,
++	&dev_attr_double_tap.attr,
+ 	NULL,
+ };
+ 
+-- 
+2.56.1
+

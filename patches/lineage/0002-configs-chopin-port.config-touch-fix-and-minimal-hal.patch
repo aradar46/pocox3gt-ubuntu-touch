@@ -1,0 +1,44 @@
+From 92ed6fc91205c8f345e2dd2932fba0f3d86a853b Mon Sep 17 00:00:00 2001
+From: port <port@local>
+Date: Sun, 15 Nov 2026 00:41:03 +0100
+Subject: [PATCH] configs: chopin-port.config (touch fix) and minimal
+ halium.config
+
+---
+ arch/arm64/configs/chopin-port.config |  6 ++++++
+ arch/arm64/configs/halium.config      | 10 ++++++++++
+ 2 files changed, 16 insertions(+)
+ create mode 100644 arch/arm64/configs/chopin-port.config
+ create mode 100644 arch/arm64/configs/halium.config
+
+diff --git a/arch/arm64/configs/chopin-port.config b/arch/arm64/configs/chopin-port.config
+new file mode 100644
+index 000000000..c03de5f99
+--- /dev/null
++++ b/arch/arm64/configs/chopin-port.config
+@@ -0,0 +1,6 @@
++# Poco X3 GT (chopin) port fixes on top of chopin_defconfig.
++# Touch on this unit is Novatek NT36672C over SPI (stock dtbo: novatek,NVT-ts-spi).
++CONFIG_TOUCHSCREEN_NT36xxx_HOSTDL_SPI=y
++CONFIG_TOUCHSCREEN_NVT_DEBUG_FS=y
++# Needs a 32-bit ARM cross compiler we don't have; stock kernel has it off too.
++# CONFIG_COMPAT_VDSO is not set
+diff --git a/arch/arm64/configs/halium.config b/arch/arm64/configs/halium.config
+new file mode 100644
+index 000000000..33e80c120
+--- /dev/null
++++ b/arch/arm64/configs/halium.config
+@@ -0,0 +1,10 @@
++# Minimal options Ubuntu Touch needs to boot (UBports docs, standalone_kernel_build.rst).
++CONFIG_DEVTMPFS=y
++CONFIG_FHANDLE=y
++CONFIG_SYSVIPC=y
++CONFIG_IPC_NS=y
++CONFIG_NET_NS=y
++CONFIG_PID_NS=y
++CONFIG_USER_NS=y
++CONFIG_UTS_NS=y
++CONFIG_VT=y
+-- 
+2.56.1
+

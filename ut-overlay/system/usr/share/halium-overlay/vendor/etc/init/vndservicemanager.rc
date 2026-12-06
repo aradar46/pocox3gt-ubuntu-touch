@@ -1,0 +1,15 @@
+# chopin: stock vendor vndservicemanager.rc plus one line (LD_PRELOAD). Bind-mounted over
+# /vendor/etc/init/vndservicemanager.rc by mount-halium-overlay.
+# With AppArmor enabled, SELinux is off (4.14 can't stack them) and Android 12's vndservicemanager aborts:
+# "Check failed: selinux_status_open(true) >= 0". The Halium GSI ships libselinux_stubs.so for this.
+# Same line as the MTK Halium 12 reference port (tanzanite).
+service vndservicemanager /vendor/bin/vndservicemanager /dev/vndbinder
+    setenv LD_PRELOAD libselinux_stubs.so
+    class core
+    user system
+    group system readproc
+    writepid /dev/cpuset/system-background/tasks
+    onrestart class_restart main
+    onrestart class_restart hal
+    onrestart class_restart early_hal
+    shutdown critical

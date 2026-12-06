@@ -1,0 +1,47 @@
+From: chopin port <port@local>
+Subject: [PATCH] fork: treat CLONE_PIDFD parent_tidptr as output-only
+
+The original pidfd backport requires *parent_tidptr to be zero. Modern
+Linux does not: this pointer returns the new descriptor. Qt's forkfd()
+passes an uninitialized int, so the old check rejects process creation.
+After waitid(P_PIDFD) became available, Qt enabled this path. On this
+phone Lomiri's locale query gets EINVAL from clone(CLONE_PIDFD), then
+calls kill(-1, SIGKILL) after its 10-second timeout, killing the session.
+
+Remove the input-value check, as in upstream Linux v5.3 kernel/fork.c.
+https://github.com/torvalds/linux/blob/v5.3/kernel/fork.c
+The existing put_user() still checks that the output pointer is writable.
+Retain the incompatible clone flag checks.
+
+Reproducer: scripts/check-pidfd.py (zero, -1 and nonzero initial values).
+Observed before fix: zero succeeds; -1 fails with EINVAL.
+
+diff --git a/kernel/fork.c b/kernel/fork.c
+index e5daa22ef..dc999a42a 100644
+--- a/kernel/fork.c
++++ b/kernel/fork.c
+@@ -1772,8 +1772,6 @@ static __latent_entropy struct task_struct *copy_process(
+ 	}
+ 
+ 	if (clone_flags & CLONE_PIDFD) {
+-		int reserved;
+-
+ 		/*
+ 		 * - CLONE_PARENT_SETTID is useless for pidfds and also
+ 		 *   parent_tidptr is used to return pidfds.
+@@ -1785,15 +1783,6 @@ static __latent_entropy struct task_struct *copy_process(
+ 		    (CLONE_DETACHED | CLONE_PARENT_SETTID | CLONE_THREAD))
+ 			return ERR_PTR(-EINVAL);
+ 
+-		/*
+-		 * Verify that parent_tidptr is sane so we can potentially
+-		 * reuse it later.
+-		 */
+-		if (get_user(reserved, parent_tidptr))
+-			return ERR_PTR(-EFAULT);
+-
+-		if (reserved != 0)
+-			return ERR_PTR(-EINVAL);
+ 	}
+ 
+ 	retval = -ENOMEM;

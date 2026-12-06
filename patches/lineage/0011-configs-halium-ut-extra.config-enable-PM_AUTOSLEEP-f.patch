@@ -1,0 +1,24 @@
+From 4cbb2344bbc97d398025acb1230b4dba772cd7aa Mon Sep 17 00:00:00 2001
+From: aradar46 <hello@aradar.top>
+Date: Sun, 15 Nov 2026 18:38:25 +0100
+Subject: [PATCH] configs: halium-ut-extra.config: enable PM_AUTOSLEEP for
+ repowerd/libsuspend
+
+---
+ arch/arm64/configs/halium-ut-extra.config | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/arch/arm64/configs/halium-ut-extra.config b/arch/arm64/configs/halium-ut-extra.config
+index f5eb9387d..c2c45262d 100644
+--- a/arch/arm64/configs/halium-ut-extra.config
++++ b/arch/arm64/configs/halium-ut-extra.config
+@@ -4,3 +4,6 @@
+ CONFIG_TMPFS_POSIX_ACL=y
+ # CHECKSUM target: Waydroid's network script adds an iptables CHECKSUM rule and fails without it.
+ CONFIG_NETFILTER_XT_TARGET_CHECKSUM=y
++# Opportunistic sleep: creates /sys/power/autosleep. repowerd's libsuspend needs it to put the phone
++# into suspend when the screen is off; without it the phone never sleeps ("Failed to initialize libsuspend").
++CONFIG_PM_AUTOSLEEP=y
+-- 
+2.56.1
+

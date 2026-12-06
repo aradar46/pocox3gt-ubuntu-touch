@@ -1,0 +1,11 @@
+chopin:
+  # MiSound corrupts the heap at 44100 Hz; use its working 48000 Hz path.
+  PulseaudioModulesDroid_ExtraCardArgs: "rate=48000"
+  # Modem: oFono binder plugin + MTK extension (config in /etc/ofono/binder.d/90-chopin.conf).
+  OfonoPlugin: binder
+  # Shows the VoLTE switch in Settings > Cellular (all Volla MTK ports + tanzanite set it; plan/REFERENCES.md #1).
+  OfonoImplementsIms: true
+  # Double-tap to wake: sysfs switch added by kernel patch 0012 (aa6+). repowerd writes 1/0; Settings > Gestures shows the toggle.
+  DoubleTapToWake: "/sys/class/touch/touch_dev/double_tap|1|0"
+  # Flashlight toggle (indicator-power): rear flash LED, writable by group video (90-chopin-torch.rules).
+  FlashlightSysfsPath: "/sys/class/leds/torch-light0/brightness"

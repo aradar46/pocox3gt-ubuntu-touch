@@ -1,0 +1,30 @@
+#!/bin/sh
+# Find out whether the phone deep-sleeps, and if not, what keeps it awake.
+# Usage (as root):  chopin-sleep-debug start  -> snapshot, then unplug USB, screen off, wait 15+ min
+#                   chopin-sleep-debug stop   -> second snapshot + summary
+# Read-only. This kernel has no debugfs; wake reasons come from the kernel log (PM: lines).
+set -u
+D=/userdata/sleepdebug; mkdir -p $D
+
+snap() {
+    echo "=== $(date '+%F %T') uptime: $(cat /proc/uptime)"
+    echo "autosleep: $(cat /sys/power/autosleep 2>/dev/null)  wakeup_count: $(cat /sys/power/wakeup_count 2>/dev/null)"
+    echo "wake_lock (user): $(cat /sys/power/wake_lock 2>/dev/null)"
+    echo "battery: $(cat /sys/class/power_supply/battery/capacity)% $(cat /sys/class/power_supply/battery/status)"
+    echo "--- user wake locks: $(cat /sys/power/wake_lock 2>/dev/null)"
+    echo "--- repowerd/suspend lines (last 10)"; journalctl -b -u repowerd --no-pager 2>/dev/null | grep -i -E "suspend|autosleep|wakelock|sleep" | tail -10
+}
+
+case "${1:-}" in
+start) snap > $D/before.txt; echo "Saved $D/before.txt. Unplug USB, screen off, wait 15+ min, then: chopin-sleep-debug stop" ;;
+stop)
+    snap > $D/after.txt
+    {
+      echo "suspend entries in kernel log since boot: $(journalctl -k -b | grep -c -i 'suspend entry')"
+      echo "suspend exits: $(journalctl -k -b | grep -c -i 'suspend exit')"
+      echo "--- kernel PM lines (last 40)"; journalctl -k -b | grep -i -E 'PM: |wakeup|wake up|suspend|resume|wakelock|active wakeup' | tail -40
+      echo "--- autosleep changes"; journalctl -b --no-pager | grep -i autosleep | tail -5
+    } > $D/summary.txt
+    cat $D/summary.txt; echo; echo "files: $D/before.txt $D/after.txt $D/summary.txt" ;;
+*) echo "usage: $0 start|stop" >&2; exit 1 ;;
+esac

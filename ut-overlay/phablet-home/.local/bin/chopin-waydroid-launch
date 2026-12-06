@@ -1,0 +1,7 @@
+#!/bin/sh
+# Launch an Android app from its Ubuntu Touch icon: chopin-waydroid-launch <package>
+# Lomiri makes a placeholder app for the tapped icon and deletes it when this process exits. If the Android
+# window arrives before that, it is attached to the placeholder and vanishes with it (Lomiri qtmir 0.7.2).
+# So exit at once and start the real launch half a second later, in its own background unit.
+[ -n "$1" ] || exit 1
+systemd-run --user --collect --quiet sh -c "sleep 0.5; exec waydroid app launch '$1'"

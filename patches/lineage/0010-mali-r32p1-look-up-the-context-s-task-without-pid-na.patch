@@ -1,0 +1,44 @@
+From 0aedd69d353a57df6e4a03caa1749c0b9d7b1a2e Mon Sep 17 00:00:00 2001
+From: aradar46 <hello@aradar.top>
+Date: Sun, 15 Nov 2026 17:34:58 +0100
+Subject: [PATCH] mali r32p1: look up the context's task without pid-namespace
+ lookup
+
+kbase_context_common_init() did find_get_pid(current->tgid): the global
+tgid looked up in the caller's pid namespace. Inside a container
+(Waydroid) that fails, so every GPU context open returned -ESRCH
+("Failed to get pid pointer"). Use get_pid(task_tgid(current)) instead,
+as newer kbase releases do.
+---
+ .../drivers/gpu/arm/midgard/context/mali_kbase_context.c  | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/context/mali_kbase_context.c b/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/context/mali_kbase_context.c
+index d3385fbae..d6d917afd 100644
+--- a/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/context/mali_kbase_context.c
++++ b/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/context/mali_kbase_context.c
+@@ -26,6 +26,7 @@
+ #include <linux/version.h>
+ #if KERNEL_VERSION(4, 11, 0) <= LINUX_VERSION_CODE
+ #include <linux/sched/task.h>
++#include <linux/sched/signal.h>
+ #else
+ #include <linux/sched.h>
+ #endif
+@@ -195,7 +196,12 @@ int kbase_context_common_init(struct kbase_context *kctx)
+ 		struct pid *pid_struct;
+ 
+ 		rcu_read_lock();
+-		pid_struct = find_get_pid(kctx->tgid);
++		/* kctx->tgid is the global (init namespace) number, but
++		 * find_get_pid() searches the caller's pid namespace, so it
++		 * fails for every process inside a container (Waydroid).
++		 * Take the caller's own tgid pid directly, as newer kbase does.
++		 */
++		pid_struct = get_pid(task_tgid(current));
+ 		if (likely(pid_struct)) {
+ 			struct task_struct *task = pid_task(pid_struct, PIDTYPE_PID);
+ 
+-- 
+2.56.1
+

@@ -1,0 +1,48 @@
+From b6e583c78e7d80dbe7ed7492ef3db979043ca7f9 Mon Sep 17 00:00:00 2001
+From: aradar46 <arash.darzian.rostami@ki.se>
+Date: Wed, 18 Nov 2026 22:58:38 +0100
+Subject: [PATCH] aw8697: play FF_RUMBLE in CONT mode (hfd vibrator on Ubuntu
+ Touch)
+
+---
+ drivers/input/misc/aw8697_haptic/aw8697.c | 10 ++++++++++
+ 1 file changed, 10 insertions(+)
+
+diff --git a/drivers/input/misc/aw8697_haptic/aw8697.c b/drivers/input/misc/aw8697_haptic/aw8697.c
+index a05a8434f..dd9408dff 100644
+--- a/drivers/input/misc/aw8697_haptic/aw8697.c
++++ b/drivers/input/misc/aw8697_haptic/aw8697.c
+@@ -3145,6 +3145,12 @@ static int aw8697_haptics_upload_effect(struct input_dev *dev,
+ 		aw8697->activate_mode = AW8697_HAPTIC_ACTIVATE_RAM_LOOP_MODE;
+ 		aw8697->effect_id = aw8697->info.effect_id_boundary;
+ 
++	} else if (aw8697->effect_type == FF_RUMBLE) {
++		/* chopin (Ubuntu Touch): hfd sends FF_RUMBLE. Play it in CONT mode (motor driven at its
++		 * calibrated f0). RAM loop mode with the boundary effect makes an audible tone here. */
++		aw8697->duration = effect->replay.length;
++		aw8697->activate_mode = AW8697_HAPTIC_ACTIVATE_CONT_MODE;
++
+ 	} else if (aw8697->effect_type == FF_PERIODIC) {
+ 		if (aw8697->effects_count == 0) {
+ 			mutex_unlock(&aw8697->lock);
+@@ -3235,6 +3241,9 @@ static int aw8697_haptics_playback(struct input_dev *dev, int effect_id,
+ 		pr_debug("%s: enter cont_mode \n", __func__);
+ 		//schedule_work(&aw8697->vibrator_work);
+ 		queue_work(aw8697->work_queue, &aw8697->vibrator_work);
++	} else if (aw8697->effect_type == FF_RUMBLE &&
++		aw8697->activate_mode == AW8697_HAPTIC_ACTIVATE_CONT_MODE) {
++		queue_work(aw8697->work_queue, &aw8697->vibrator_work);
+ 	} else if (aw8697->effect_type == FF_PERIODIC &&
+ 		aw8697->activate_mode == AW8697_HAPTIC_ACTIVATE_RAM_MODE) {
+ 		pr_debug("%s: enter  ram_mode\n", __func__);
+@@ -4852,6 +4861,7 @@ static int aw8697_i2c_probe(struct i2c_client *i2c,
+ 	input_set_drvdata(input_dev, aw8697);
+ 	aw8697->input_dev = input_dev;
+ 	input_set_capability(input_dev, EV_FF, FF_CONSTANT);
++	input_set_capability(input_dev, EV_FF, FF_RUMBLE);
+ 	input_set_capability(input_dev, EV_FF, FF_GAIN);
+ 	if (aw8697->effects_count != 0) {
+ 		input_set_capability(input_dev, EV_FF, FF_PERIODIC);
+-- 
+2.56.1
+

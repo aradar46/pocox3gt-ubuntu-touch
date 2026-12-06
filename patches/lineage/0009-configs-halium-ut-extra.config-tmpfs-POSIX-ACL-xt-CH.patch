@@ -1,0 +1,26 @@
+From 759903396f02caf3cb19be010c3d90ba5a6a91a6 Mon Sep 17 00:00:00 2001
+From: aradar46 <hello@aradar.top>
+Date: Sun, 15 Nov 2026 16:10:39 +0100
+Subject: [PATCH] configs: halium-ut-extra.config (tmpfs POSIX ACL, xt CHECKSUM
+ target)
+
+---
+ arch/arm64/configs/halium-ut-extra.config | 6 ++++++
+ 1 file changed, 6 insertions(+)
+ create mode 100644 arch/arm64/configs/halium-ut-extra.config
+
+diff --git a/arch/arm64/configs/halium-ut-extra.config b/arch/arm64/configs/halium-ut-extra.config
+new file mode 100644
+index 000000000..f5eb9387d
+--- /dev/null
++++ b/arch/arm64/configs/halium-ut-extra.config
+@@ -0,0 +1,6 @@
++# Small Ubuntu Touch needs found on chopin after first boot.
++# POSIX ACLs on tmpfs (/dev): udev and systemd-logind give the logged-in user access to
++# card0, video*, uinput, rfkill through ACLs; without this they log "Failed to apply ACL".
++CONFIG_TMPFS_POSIX_ACL=y
++# CHECKSUM target: Waydroid's network script adds an iptables CHECKSUM rule and fails without it.
++CONFIG_NETFILTER_XT_TARGET_CHECKSUM=y
+-- 
+2.56.1
+

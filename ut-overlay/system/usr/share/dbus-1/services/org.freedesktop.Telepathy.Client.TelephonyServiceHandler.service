@@ -1,0 +1,7 @@
+# chopin: both D-Bus names of lomiri-telephony-service-handler start ONE systemd user unit.
+# Without SystemdService= the two names were activated at the same moment at boot and two handler
+# processes ran; both handled every call (in-call screen froze, audio routed twice).
+[D-BUS Service]
+Name=org.freedesktop.Telepathy.Client.TelephonyServiceHandler
+Exec=/usr/bin/lomiri-telephony-service-handler
+SystemdService=lomiri-telephony-service-handler.service

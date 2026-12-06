@@ -1,0 +1,10 @@
+[Unit]
+Description=Stop the Waydroid session when Lomiri is stuck waiting for it to close
+
+[Service]
+ExecStart=%h/.local/bin/chopin-waydroid-unstick
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

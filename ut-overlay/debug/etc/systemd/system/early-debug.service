@@ -1,0 +1,14 @@
+# chopin port DEBUG ONLY - see /usr/local/sbin/early-debug.sh. Remove for real use.
+[Unit]
+Description=chopin early USB telnet debug shell
+DefaultDependencies=no
+After=sys-kernel-config.mount
+Before=sysinit.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/sbin/early-debug.sh
+Restart=on-failure
+
+[Install]
+WantedBy=sysinit.target

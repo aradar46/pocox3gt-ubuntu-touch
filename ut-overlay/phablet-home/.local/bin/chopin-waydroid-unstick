@@ -1,0 +1,18 @@
+#!/bin/sh
+# Lomiri treats every Android window as one app, "Waydroid". When the user swipes it closed, Lomiri waits for
+# that app's process to exit, but the Android session never exits on its own. Every later tap on an Android
+# icon is then queued forever (lomiri: 'appId= "Waydroid"  is closing. Queuing start').
+# Fix: on that message, stop the Waydroid session. Lomiri then runs the queued start and Android boots (~12 s).
+journalctl --user -f -n 0 -o cat -t lomiri | while IFS= read -r line; do
+    case $line in
+        *'appId= "Waydroid"'*'is closing'*)
+            now=$(date +%s)
+            # several taps log several lines: stop at most once every 30 s
+            if [ $((now - ${last:-0})) -ge 30 ]; then
+                last=$now
+                echo "Waydroid stuck closing in Lomiri: stopping the session"
+                waydroid session stop
+            fi
+            ;;
+    esac
+done

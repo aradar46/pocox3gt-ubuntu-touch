@@ -1,0 +1,25 @@
+From 402f55f015e7b189bc58ba8a44bd94c52e44f446 Mon Sep 17 00:00:00 2001
+From: port <port@local>
+Date: Sun, 15 Nov 2026 00:34:29 +0100
+Subject: [PATCH] touchscreen: source NVT36672c Kconfig so the Novatek SPI
+ driver can be enabled
+
+---
+ drivers/input/touchscreen/Kconfig | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/input/touchscreen/Kconfig b/drivers/input/touchscreen/Kconfig
+index cb0e519c7..684bb74c4 100755
+--- a/drivers/input/touchscreen/Kconfig
++++ b/drivers/input/touchscreen/Kconfig
+@@ -16,6 +16,7 @@ if INPUT_TOUCHSCREEN
+ source "drivers/input/touchscreen/focaltech_spi/Kconfig"
+ source "drivers/input/touchscreen/fts_spi/Kconfig"
+ source "drivers/input/touchscreen/NT36672C/Kconfig"
++source "drivers/input/touchscreen/NVT36672c/Kconfig"
+ 
+ config TOUCHSCREEN_PROPERTIES
+ 	def_tristate INPUT
+-- 
+2.56.1
+

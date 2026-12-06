@@ -1,0 +1,40 @@
+From e540b49aa63aae4e85cc44df500896fa2fade56c Mon Sep 17 00:00:00 2001
+From: aradar46 <hello@aradar.top>
+Date: Thu, 19 Nov 2026 18:44:32 +0100
+Subject: [PATCH] DBusFocusInfo: let Waydroid's clipboard bridge use
+ content-hub while Waydroid is focused
+
+chopin port. The bridge has no Mir surface, so content-hub's focus check always failed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/modules/QtMir/Application/dbusfocusinfo.cpp | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/src/modules/QtMir/Application/dbusfocusinfo.cpp b/src/modules/QtMir/Application/dbusfocusinfo.cpp
+index 4b5f5802..ab5019eb 100644
+--- a/src/modules/QtMir/Application/dbusfocusinfo.cpp
++++ b/src/modules/QtMir/Application/dbusfocusinfo.cpp
+@@ -84,8 +84,19 @@ bool DBusFocusInfo::isSurfaceFocused(const QString &serializedId)
+     //       further queries. That's in order to avoid brute-force approaches to find a valid surface id.
+     //       That's particularly important for shell's own surface id as it's always valid.
+     bool result = false;
++    // chopin port: Waydroid's clipboard bridge (a pyclip stand-in that talks to content-hub) has no
++    // Mir surface of its own; Android windows are Wayland surfaces of the "Waydroid" app. This fixed
++    // id counts as focused only while the Waydroid app has focus, i.e. while the user is in Android.
++    static const QString waydroidClipboardId = QStringLiteral("chopin-waydroid-clipboard");
+     if (serializedId == ShellUuId::toString()) {
+         result = true;
++    } else if (serializedId == waydroidClipboardId) {
++        for (Application* application : m_applications) {
++            if (application->appId() == QLatin1String("Waydroid") && application->focused()) {
++                result = true;
++                break;
++            }
++        }
+     } else {
+         MirSurfaceInterface *qmlSurface = findQmlSurface(serializedId);
+         result = qmlSurface ? qmlSurface->activeFocus() : false;
+-- 
+2.56.1
+

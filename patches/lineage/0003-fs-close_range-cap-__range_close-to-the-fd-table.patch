@@ -1,0 +1,40 @@
+From 4edb082d18d33819f5de92f35666438f64f94bd7 Mon Sep 17 00:00:00 2001
+From: port <port@local>
+Date: Sun, 15 Nov 2026 01:36:26 +0100
+Subject: [PATCH] fs: close_range: cap __range_close() to the fd table
+
+The backport loops up to max_fd (systemd passes ~0U) calling pick_file()
+for every number, taking the file lock each time. Every systemd child
+spins for minutes in close_range(3, ~0U, 0), stalling boot. Cap like
+__range_cloexec() and upstream do.
+---
+ fs/file.c | 13 +++++++++++++
+ 1 file changed, 13 insertions(+)
+
+diff --git a/fs/file.c b/fs/file.c
+index 4f3e861b4..4e14a39f9 100644
+--- a/fs/file.c
++++ b/fs/file.c
+@@ -705,6 +705,19 @@ static inline void __range_cloexec(struct files_struct *cur_fds,
+ static inline void __range_close(struct files_struct *cur_fds, unsigned int fd,
+ 				 unsigned int max_fd)
+ {
++	unsigned int n;
++
++	/*
++	 * Cap to the fd table, as __range_cloexec() above and upstream do.
++	 * Without this, close_range(3, ~0U, 0) walks 4 billion fds one by one
++	 * under the file lock. systemd does exactly that in every child it
++	 * forks, so boot stalls with all CPUs at 100% system time.
++	 */
++	spin_lock(&cur_fds->file_lock);
++	n = last_fd(files_fdtable(cur_fds));
++	spin_unlock(&cur_fds->file_lock);
++	max_fd = min(max_fd, n);
++
+ 	while (fd <= max_fd) {
+ 		struct file *file;
+ 
+-- 
+2.56.1
+

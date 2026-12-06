@@ -1,0 +1,120 @@
+From 33543b9283083ccfdaaf7b80864332f3e0b44566 Mon Sep 17 00:00:00 2001
+From: aradar46 <hello@aradar.top>
+Date: Sun, 15 Nov 2026 01:45:43 +0100
+Subject: [PATCH] pidfd: add P_PIDFD to waitid()
+
+Lineage backported pidfd_open() for Android but not waitid(P_PIDFD)
+(upstream 3695eae5fee0, Linux 5.4). GLib >= 2.80 opens a pidfd and then
+waits on it with waitid(P_PIDFD); here that returned EINVAL, so lightdm
+and other GLib programs failed on Ubuntu Touch.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ include/linux/pid.h       |  1 +
+ include/uapi/linux/wait.h |  1 +
+ kernel/exit.c             | 13 ++++++++++---
+ kernel/pid.c              | 23 +++++++++++++++++++++++
+ 4 files changed, 35 insertions(+), 3 deletions(-)
+
+diff --git a/include/linux/pid.h b/include/linux/pid.h
+index 88f976ba3..bf2dc5e0f 100644
+--- a/include/linux/pid.h
++++ b/include/linux/pid.h
+@@ -115,6 +115,7 @@ extern struct pid *find_vpid(int nr);
+  * Lookup a PID in the hash table, and return with it's count elevated.
+  */
+ extern struct pid *find_get_pid(int nr);
++extern struct pid *pidfd_get_pid(unsigned int fd);
+ extern struct pid *find_ge_pid(int nr, struct pid_namespace *);
+ int next_pidmap(struct pid_namespace *pid_ns, unsigned int last);
+ 
+diff --git a/include/uapi/linux/wait.h b/include/uapi/linux/wait.h
+index ac49a220c..85b809fc9 100644
+--- a/include/uapi/linux/wait.h
++++ b/include/uapi/linux/wait.h
+@@ -17,6 +17,7 @@
+ #define P_ALL		0
+ #define P_PID		1
+ #define P_PGID		2
++#define P_PIDFD		3
+ 
+ 
+ #endif /* _UAPI_LINUX_WAIT_H */
+diff --git a/kernel/exit.c b/kernel/exit.c
+index d3b37f2a4..8fc5fd9e2 100644
+--- a/kernel/exit.c
++++ b/kernel/exit.c
+@@ -1637,19 +1637,26 @@ static long kernel_waitid(int which, pid_t upid, struct waitid_info *infop,
+ 		type = PIDTYPE_PID;
+ 		if (upid <= 0)
+ 			return -EINVAL;
++		pid = find_get_pid(upid);
+ 		break;
+ 	case P_PGID:
+ 		type = PIDTYPE_PGID;
+ 		if (upid <= 0)
+ 			return -EINVAL;
++		pid = find_get_pid(upid);
++		break;
++	case P_PIDFD:
++		type = PIDTYPE_PID;
++		if (upid < 0)
++			return -EINVAL;
++		pid = pidfd_get_pid(upid);
++		if (IS_ERR(pid))
++			return PTR_ERR(pid);
+ 		break;
+ 	default:
+ 		return -EINVAL;
+ 	}
+ 
+-	if (type < PIDTYPE_MAX)
+-		pid = find_get_pid(upid);
+-
+ 	wo.wo_type	= type;
+ 	wo.wo_pid	= pid;
+ 	wo.wo_flags	= options;
+diff --git a/kernel/pid.c b/kernel/pid.c
+index 820430bb2..775585d2d 100644
+--- a/kernel/pid.c
++++ b/kernel/pid.c
+@@ -42,6 +42,7 @@
+ #include <linux/sched/signal.h>
+ #include <linux/sched/task.h>
+ #include <linux/idr.h>
++#include <linux/file.h>
+ 
+ #define pid_hashfn(nr, ns)	\
+ 	hash_long((unsigned long)nr + (unsigned long)ns, pidhash_shift)
+@@ -467,6 +468,28 @@ static int pidfd_create(struct pid *pid)
+ 	return fd;
+ }
+ 
++/*
++ * pidfd_get_pid() - take a reference to the struct pid behind a pidfd.
++ * Backport of the Linux 5.4 helper used by waitid(P_PIDFD).
++ */
++struct pid *pidfd_get_pid(unsigned int fd)
++{
++	struct fd f;
++	struct pid *pid;
++
++	f = fdget(fd);
++	if (!f.file)
++		return ERR_PTR(-EBADF);
++
++	if (f.file->f_op == &pidfd_fops)
++		pid = get_pid(f.file->private_data);
++	else
++		pid = ERR_PTR(-EBADF);
++
++	fdput(f);
++	return pid;
++}
++
+ /**
+  * pidfd_open() - Open new pid file descriptor.
+  *
+-- 
+2.56.1
+

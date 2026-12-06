@@ -1,0 +1,66 @@
+From d574bd0f840ce392103b3a4e119a0a03b7bd3822 Mon Sep 17 00:00:00 2001
+From: port <port@local>
+Date: Sun, 15 Nov 2026 00:29:30 +0100
+Subject: [PATCH] mali-r32p1: compile out tmem query and ged log calls our tree
+ lacks
+
+---
+ .../gpu/arm/midgard/backend/gpu/mali_kbase_pm_driver.c |  6 ++++--
+ .../drivers/gpu/arm/midgard/mali_kbase_mem_linux.c     | 10 ++++++++--
+ 2 files changed, 12 insertions(+), 4 deletions(-)
+
+diff --git a/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/backend/gpu/mali_kbase_pm_driver.c b/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/backend/gpu/mali_kbase_pm_driver.c
+index 1f5be8128..80e826dea 100644
+--- a/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/backend/gpu/mali_kbase_pm_driver.c
++++ b/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/backend/gpu/mali_kbase_pm_driver.c
+@@ -2706,7 +2706,8 @@ static int kbase_pm_do_reset(struct kbase_device *kbdev)
+ 
+ int kbase_pm_protected_mode_enable(struct kbase_device *const kbdev)
+ {
+-#if IS_ENABLED(CONFIG_MTK_GPU_DEBUG)
++/* chopin: our ged has no is_gpu_ged_log_enable(); debug print only */
++#if IS_ENABLED(CONFIG_MTK_GPU_DEBUG) && defined(CHOPIN_HAS_GED_LOG)
+ 	if (is_gpu_ged_log_enable())
+ 		pr_info("[gpu_debug]%s", __func__);
+ #endif
+@@ -2719,7 +2720,8 @@ int kbase_pm_protected_mode_disable(struct kbase_device *const kbdev)
+ {
+ 	lockdep_assert_held(&kbdev->pm.lock);
+ 
+-#if IS_ENABLED(CONFIG_MTK_GPU_DEBUG)
++/* chopin: our ged has no is_gpu_ged_log_enable(); debug print only */
++#if IS_ENABLED(CONFIG_MTK_GPU_DEBUG) && defined(CHOPIN_HAS_GED_LOG)
+ 	if (is_gpu_ged_log_enable())
+ 		pr_info("[gpu_debug]%s", __func__);
+ #endif
+diff --git a/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/mali_kbase_mem_linux.c b/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/mali_kbase_mem_linux.c
+index 8e12afba2..48ae36e65 100644
+--- a/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/mali_kbase_mem_linux.c
++++ b/drivers/misc/mediatek/gpu/gpu_mali/mali_valhall/mali-r32p1/drivers/gpu/arm/midgard/mali_kbase_mem_linux.c
+@@ -53,7 +53,10 @@
+ static DEFINE_MUTEX(ion_config_lock);
+ #endif
+ 
+-#if defined(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM) && defined(CONFIG_MTK_GZ_KREE)
++/* chopin: our tree lacks ion_get_trust_mem_type()/trusted_mem_api_query_pa().
++ * CHOPIN_HAS_TMEM_QUERY is never defined, so protected buffers use the plain
++ * sg_dma_address path, same as the r25p0 driver this replaces. */
++#if defined(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM) && defined(CONFIG_MTK_GZ_KREE) && defined(CHOPIN_HAS_TMEM_QUERY)
+ #include <trusted_mem_api.h>
+ #include <mtk/ion_sec_heap.h>
+ #endif
+@@ -1218,7 +1221,10 @@ retry:
+ 		size_t j, pages = PFN_UP(sg_dma_len(s));
+ 		uint64_t phy_addr = 0;
+ 
+-#if defined(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM) && defined(CONFIG_MTK_GZ_KREE)
++/* chopin: our tree lacks ion_get_trust_mem_type()/trusted_mem_api_query_pa().
++ * CHOPIN_HAS_TMEM_QUERY is never defined, so protected buffers use the plain
++ * sg_dma_address path, same as the r25p0 driver this replaces. */
++#if defined(CONFIG_MTK_TRUSTED_MEMORY_SUBSYSTEM) && defined(CONFIG_MTK_GZ_KREE) && defined(CHOPIN_HAS_TMEM_QUERY)
+ 		if (reg->flags & KBASE_REG_PROTECTED) {
+ 			u32 sec_handle = sg_dma_address(s);
+ 			struct dma_buf *dma_buf = reg->gpu_alloc->imported.umm.dma_buf;
+-- 
+2.56.1
+

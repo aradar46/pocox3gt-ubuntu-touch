@@ -1,0 +1,5 @@
+# Android apps to show among the Ubuntu Touch icons (package names). Edit freely.
+org.telegram.messenger
+com.brave.browser
+org.fdroid.fdroid
+com.aurora.store

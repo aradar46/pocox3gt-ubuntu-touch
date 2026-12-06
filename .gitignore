@@ -1,0 +1,45 @@
+# Partition backups: contain IMEI and calibration data. Never commit.
+backups/
+
+# Stock firmware: large, downloaded, re-downloadable (link + MD5 in plan/DEVICE.md)
+firmware/stock-rom/
+
+# Kernel and driver sources are their own git clones
+kernel/
+
+# Build outputs
+build/
+out/
+
+# Images and archives, wherever they end up
+*.img
+*.tgz
+*.tar
+*.tar.gz
+*.tar.xz
+*.zip
+*.ko
+*.bin
+
+# Editor / OS junk
+.vscode/
+*.swp
+*~
+.DS_Store
+__pycache__/
+*.pyc
+
+# Tools (mtkclient clone + venv)
+tools/
+
+# Generated kernel configs
+build/
+
+# mtkclient artifacts: contain device-unique IDs (meid, socid, cid)
+.state
+hwparam.json
+
+# Ubuntu Touch / Halium downloads: big, re-downloadable. Keep checksums and URLs lists only.
+firmware/ubuntu-touch/**/*.tar.xz
+firmware/ubuntu-touch/**/*.asc
+firmware/ubuntu-touch/**/initrd.img-touch-arm64

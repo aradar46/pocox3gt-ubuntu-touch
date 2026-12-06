@@ -1,0 +1,8 @@
+[Unit]
+Description=Show chosen Waydroid apps in the Ubuntu Touch app list
+
+[Path]
+PathChanged=%h/.local/share/applications
+
+[Install]
+WantedBy=default.target

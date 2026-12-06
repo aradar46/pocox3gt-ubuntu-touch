@@ -1,0 +1,49 @@
+#!/bin/sh
+# Capture everything needed to debug a phone call, in one folder.
+# Usage (as root):  chopin-call-debug start   -> arm core dumps, restart ofono, start logging
+#                   (make the call)
+#                   chopin-call-debug stop    -> stop logging, print the folder
+# Everything is runtime-only (/run, core_pattern): a reboot undoes it.
+# What it watches comes from plan/REFERENCES.md finding 4 (MTK call audio: ccci_aud, usip,
+# Speech_SHM_* ALSA controls, Hostless_Speech PCM).
+set -u
+BASE=/userdata/calldebug
+PIDS=$BASE/.pids
+
+alsa_snapshot() {
+    echo "=== $(date +%T.%N)"
+    for f in /proc/asound/card*/pcm*/sub*/status; do
+        s=$(cat "$f" 2>/dev/null)
+        [ "$s" = "closed" ] || { echo "-- $f"; echo "$s"; }
+    done
+    lxc-attach -n android -- /system/bin/tinymix 2>/dev/null | grep -i -E 'speech|hostless|sph|usip|voice|md1|ul|dl' | head -60
+}
+
+case "${1:-}" in
+start)
+    D=$BASE/$(date +%Y%m%d-%H%M%S); mkdir -p "$D" /userdata/crash; ln -sfn "$D" $BASE/latest
+    echo /userdata/crash/core.%e.%p > /proc/sys/kernel/core_pattern
+    mkdir -p /run/systemd/system/ofono.service.d
+    printf '[Service]\nLimitCORE=infinity\n' > /run/systemd/system/ofono.service.d/90-core.conf
+    systemctl daemon-reload; systemctl reset-failed ofono; systemctl restart ofono
+    dpkg -l | grep -i -E 'ofono|pulseaudio-module' > "$D/packages.txt"
+    ls -l /dev/ccci* /dev/usip /dev/audio_ipi > "$D/devperms.txt" 2>&1
+    alsa_snapshot > "$D/alsa-before.txt" 2>&1
+    : > $PIDS
+    journalctl -f -o short-precise -u ofono > "$D/ofono.log" 2>&1 & echo $! >> $PIDS
+    journalctl -f -o short-precise > "$D/journal.log" 2>&1 & echo $! >> $PIDS
+    lxc-attach -n android -- /system/bin/logcat -v threadtime -b radio > "$D/logcat-radio.log" 2>&1 & echo $! >> $PIDS
+    lxc-attach -n android -- /system/bin/logcat -v threadtime -b main -b system > "$D/logcat-main.log" 2>&1 & echo $! >> $PIDS
+    ( while :; do alsa_snapshot; sleep 2; done ) > "$D/alsa-during.txt" 2>&1 & echo $! >> $PIDS
+    echo "logging to $D. Make the call now, then: chopin-call-debug stop"
+    ;;
+stop)
+    [ -f $PIDS ] && kill $(cat $PIDS) 2>/dev/null; rm -f $PIDS
+    pkill -f 'logcat -v threadtime' 2>/dev/null
+    D=$(readlink -f $BASE/latest)
+    ls -l /userdata/crash/ > "$D/cores.txt" 2>&1
+    systemctl is-active ofono > "$D/ofono-state.txt"
+    echo "$D"; ls -la "$D"
+    ;;
+*) echo "usage: $0 start|stop" >&2; exit 1 ;;
+esac

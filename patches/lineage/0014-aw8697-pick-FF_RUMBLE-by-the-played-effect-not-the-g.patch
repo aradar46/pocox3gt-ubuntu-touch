@@ -1,0 +1,35 @@
+From 7722796d41ad22fc610da530ab2063742f2b3440 Mon Sep 17 00:00:00 2001
+From: aradar46 <arash.darzian.rostami@ki.se>
+Date: Wed, 18 Nov 2026 23:14:14 +0100
+Subject: [PATCH] aw8697: pick FF_RUMBLE by the played effect, not the global
+ effect_type
+
+---
+ drivers/input/misc/aw8697_haptic/aw8697.c | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/drivers/input/misc/aw8697_haptic/aw8697.c b/drivers/input/misc/aw8697_haptic/aw8697.c
+index dd9408dff..5dfd3ea39 100644
+--- a/drivers/input/misc/aw8697_haptic/aw8697.c
++++ b/drivers/input/misc/aw8697_haptic/aw8697.c
+@@ -3230,6 +3230,17 @@ static int aw8697_haptics_playback(struct input_dev *dev, int effect_id,
+ 	if (aw8697->osc_cali_run != 0)
+ 		return 0;
+ 
++	/* chopin (Ubuntu Touch): effect_type is one global, overwritten by every upload (the Xiaomi
++	 * vibrator HAL uploads periodic effects too). hfd uploads its FF_RUMBLE once and then only
++	 * plays it, so look at the type of the effect actually being played. */
++	if (dev->ff && effect_id >= 0 && effect_id < dev->ff->max_effects &&
++	    dev->ff->effects[effect_id].type == FF_RUMBLE) {
++		aw8697->effect_type = FF_RUMBLE;
++		aw8697->activate_mode = AW8697_HAPTIC_ACTIVATE_CONT_MODE;
++		if (val > 0)
++			aw8697->duration = dev->ff->effects[effect_id].replay.length;
++	}
++
+ 	if (val > 0)
+ 		aw8697->state = 1;
+ 	if (val <= 0)
+-- 
+2.56.1
+

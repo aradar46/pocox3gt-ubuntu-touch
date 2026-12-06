@@ -1,0 +1,14 @@
+#!/bin/sh
+# Log every wake-up from suspend (reason + time asleep) and Wi-Fi state changes, for sleep tests.
+# Usage (root): systemd-run --unit=chopin-wakelog /home/phablet/.local/bin/chopin-wake-log ; stop: systemctl stop chopin-wakelog
+# Output: /userdata/sleepdebug/wakes.log. Reads only; never touches /sys/power/wakeup_count (it blocks).
+O=/userdata/sleepdebug/wakes.log; mkdir -p /userdata/sleepdebug
+echo "=== start $(date '+%F %T') battery $(cat /sys/class/power_supply/battery/capacity)% cc $(cat /sys/class/power_supply/battery/charge_counter)" >> $O
+last=""; lastw=""
+while :; do
+    r="$(cat /sys/kernel/wakeup_reasons/last_resume_reason 2>/dev/null | tr '\n' ' ') | $(cat /sys/kernel/wakeup_reasons/last_suspend_time 2>/dev/null)"
+    [ "$r" != "$last" ] && echo "$(date +%T) wake: $r" >> $O && last="$r"
+    w="$(cat /sys/class/net/wlan0/operstate 2>/dev/null)"
+    [ "$w" != "$lastw" ] && echo "$(date +%T) wlan0: $w" >> $O && lastw="$w"
+    sleep 1
+done

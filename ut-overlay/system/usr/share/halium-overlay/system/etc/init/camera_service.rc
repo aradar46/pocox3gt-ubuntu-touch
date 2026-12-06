@@ -1,0 +1,11 @@
+on boot
+    exec - root -- /system/bin/micshm.sh
+
+service camera_service /system/bin/camera_service
+    class main
+    user media
+    group audio camera graphics media
+    ioprio rt 4
+    # chopin: Ubuntu Touch has no AudioFlinger; without this the camera app freezes after
+    # stopping a video (build/camera-shim, idea from the xiaomi-selene port)
+    setenv LD_PRELOAD /system/lib/hw/libchopin_afsession.so
