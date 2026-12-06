@@ -25,7 +25,10 @@ See [plan/FEATURES.md](plan/FEATURES.md) for the full feature matrix.
 Flashing `userdata` **wipes all data on the phone**. Back up your data first (and ideally your low-level partitions).
 
 1. Make sure the phone is on stock **MIUI 14 `V14.0.6.0.TKPMIXM`** with an **unlocked bootloader**.
-2. Download the release files (`halium-boot-aa8-avb.img` and `userdata.simg`).
+2. Download the release files (`halium-boot-aa8-avb.img` and `userdata.simg.zst`), then decompress `userdata.simg.zst`:
+   ```sh
+   unzstd userdata.simg.zst
+   ```
 3. Reboot to fastboot (`Volume Down + Power`), check the active slot (`fastboot getvar current-slot`), and flash:
    ```sh
    fastboot flash boot_b halium-boot-aa8-avb.img
